@@ -15,6 +15,19 @@ from psd_tools import PSDImage
 from wid import Ui_VtbKit
 from camWid import Ui_Form as Cam_Ui_Form
 import src.character_renderer as CR
+import src.voice_changer as VC
+
+
+def scale_fonts(widget, factor=0.75):
+    """Recursively scale font sizes of all child widgets by factor."""
+    font = widget.font()
+    size = font.pointSize()
+    if size > 0:
+        font.setPointSize(max(1, int(size * factor)))
+        widget.setFont(font)
+    for child in widget.children():
+        if isinstance(child, QWidget):
+            scale_fonts(child, factor)
 
 
 class myPhotoShooter(QWidget):
@@ -34,6 +47,7 @@ class myPhotoShooter(QWidget):
         self.ui = Cam_Ui_Form()
         # 初始化界面
         self.ui.setupUi(self)
+        scale_fonts(self)
         self.ui.button_confrim.setEnabled(False)
         self.ui.button_back.setEnabled(False)
 
@@ -55,6 +69,8 @@ class myPhotoShooter(QWidget):
             if not grabbed:
                 break
             cnt = cnt + 1
+        if cnt == 0:
+            cnt = 1
         for i in range(cnt):
             self.ui.comboBox.addItem("Camera %d" % i)
 
@@ -140,7 +156,7 @@ class QSSHelper:
     @staticmethod
     def LoadQSSFile():
         styleFile = "Qt-src/qss/MacOS.qss"
-        with open(styleFile, 'r') as f:
+        with open(styleFile, 'r', encoding='utf-8') as f:
             return f.read()
 
 
@@ -152,10 +168,11 @@ class myMainForm(QMainWindow):
         self.ui = Ui_VtbKit()
         # 初始化界面
         self.ui.setupUi(self)
+        scale_fonts(self)
 
         self.chara_name = None
         self.camWindow = None
-        self.camNum = -1
+        self.camNum = 0
         self.vtb_thread = None
         self.vc_thread = None
         self.is_vtbAlive = False
@@ -237,20 +254,11 @@ class myMainForm(QMainWindow):
         self.camWindow.close()
 
     def on_voiceKind_Changed(self):
-
-        vc_configFile = open(self.vc_configFilePath, "w")
-        vc_configFile.writelines(str(self.ui.comboBox_vc.currentIndex()))
-        vc_configFile.close()
+        VC.set_voice_mode(self.ui.comboBox_vc.currentIndex())
 
     def start_voiceChangeThreadFunc(self):
         try:
-            vc_configFile = open(self.vc_configFilePath, "w")
-            vc_configFile.writelines(str(self.ui.comboBox_vc.currentIndex()))
-            vc_configFile.close()
-
-            p_res = os.popen("cd assets/ & start Sound.exe")
-            print(p_res)
-
+            VC.start_voice(self.ui.comboBox_vc.currentIndex())
         except Exception as e:
             print(e)
 
@@ -292,9 +300,7 @@ class myMainForm(QMainWindow):
                 msg = QtWidgets.QMessageBox.warning(self, '无法启动', "未选中角色！", buttons=QtWidgets.QMessageBox.Ok)
                 return
         else:
-            vc_configFile = open(self.vc_configFilePath, "w")
-            vc_configFile.writelines("-1")
-            vc_configFile.close()
+            VC.stop_voice()
 
             # 结束vtb渲染
             CR.manual_stop()
@@ -316,7 +322,7 @@ if __name__ == '__main__':
 
     id = QFontDatabase.addApplicationFont("assets/Aa20.ttf")
     fontstr = QFontDatabase.applicationFontFamilies(id)[0]
-    font = QFont(fontstr, 8)
+    font = QFont(fontstr, 20)
     app.setFont(font)
 
     qssStyle = QSSHelper.LoadQSSFile()

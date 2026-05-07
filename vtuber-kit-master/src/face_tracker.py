@@ -134,6 +134,8 @@ def camera_capture_loop():
 
         global cam_img
         ret, cam_img = cap.read()
+        if not ret or cam_img is None:
+            continue
         new_face_orientation = get_face_orientation_from_picture(cam_img)
         current_eye_height = eye_height
         current_mouth_height = mouth_height

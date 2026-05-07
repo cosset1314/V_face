@@ -1,7 +1,7 @@
 {
   "config_name": "水結様_sample",
   "face_landmarks_path": "assets/shape_predictor_68_face_landmarks.dat",
-  "psd_file_path": "assets/空色れん水結様簡略版.psd",
+  "psd_file_path": "assets/luolan_v.psd",
   "psd_eye_layers": [
     "表情上/目/0",
     "表情上/目/1",

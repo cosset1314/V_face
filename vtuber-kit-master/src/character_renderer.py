@@ -121,6 +121,8 @@ def gl_drawing_loop(all_layers, psd_size):
                         config_data['psd_mouth_layer_suffix'] % face_tracker.get_current_mouth_size():
                     continue
 
+            if 'layer_depth' not in layer:
+                continue
             a, b, c, d = layer['layer_location']
             z = layer['layer_depth']
             if type(z) in [int, float]:
@@ -196,8 +198,12 @@ def manual_start(_config_data_, is_debug_enabled=False):
 
     face_tracker.resume_face_tracker()
 
+    camera_wait_start = time.time()
     while face_tracker.get_camera_image() is None:
         time.sleep(0.1)
+        if time.time() - camera_wait_start > 10:
+            print_logging_info('ERROR: camera not available, check camera connection or camera_path in config')
+            return
 
     if is_debug_enabled:
         face_tracker_initialize_time = time.time() - face_tracker_initialize_time
@@ -281,8 +287,12 @@ if __name__ == '__main__':
         print_logging_info('initializing face tracker...')
         face_tracker_initialize_time = time.time()
 
+    camera_wait_start = time.time()
     while face_tracker.get_camera_image() is None:
         time.sleep(0.1)
+        if time.time() - camera_wait_start > 10:
+            print_logging_info('ERROR: camera not available, check camera connection or camera_path in config')
+            exit(1)
 
     if args.debug:
         face_tracker_initialize_time = time.time() - face_tracker_initialize_time
